@@ -7,60 +7,46 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Extract project
         run: unzip -q BlackBox-2.1.0-API37-GitHub-CloudBuild.zip
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      
-name: BlackBox API 37 Build
-
-on:
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Extract project
-        run: unzip -q BlackBox-2.1.0-API37-GitHub-CloudBuild.zip
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - uses: android-actions/setup-android@v3
+      - name: Locate Android SDK Manager
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f
 
       - name: Install Android SDK
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-37" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "ERROR: sdkmanager not found"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" --install \
+            "platform-tools" \
+            "platforms;android-37" \
+            "build-tools;36.0.0" \
+            "ndk;28.2.13676358" \
+            "cmake;3.22.1"
 
-      - uses: gradle/actions/setup-gradle@v6
-
-      - name: Build APKs
-        working-directory: BlackBox-2.1.0
-        run: |
-          chmod +x gradlew
-          ./gradlew :app:assembleBlackBox64Debug :app:assembleBlackBox32Debug --no-daemon --stacktrace
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: BlackBox-API37-APKs
-          path: BlackBox-2.1.0/app/build/outputs/apk/**/*.apk
-          if-no-files-found: warn
-
-      - uses: gradle/actions/setup-gradle@v6
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Build APKs
         working-directory: BlackBox-2.1.0
@@ -68,7 +54,8 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleBlackBox64Debug :app:assembleBlackBox32Debug --no-daemon --stacktrace
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
         if: always()
         with:
           name: BlackBox-API37-APKs
