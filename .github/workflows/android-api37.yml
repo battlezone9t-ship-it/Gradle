@@ -52,6 +52,19 @@ jobs:
             "ndk;25.2.9519653" \
             "cmake;3.22.1"
 
+      - name: Add dependency repositories
+        working-directory: BlackBox-2.1.0
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('build.gradle')
+          s = p.read_text()
+          additions = "    jcenter()\\n    maven { url 'https://maven.scijava.org/content/repositories/public' }\\n"
+          if 'maven.scijava.org/content/repositories/public' not in s:
+              s = s.replace('    mavenCentral()\\n', '    mavenCentral()\\n' + additions)
+              p.write_text(s)
+          PY
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
