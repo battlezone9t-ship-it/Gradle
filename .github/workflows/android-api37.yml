@@ -30,7 +30,7 @@ jobs:
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -f "$SDKMANAGER" ]; then
-            echo "ERROR: Android SDK Manager not found"
+            echo "ERROR: SDK Manager not found"
             exit 1
           fi
           "$SDKMANAGER" --version
@@ -41,18 +41,27 @@ jobs:
 
           yes | "$SDKMANAGER" --licenses || true
 
-          echo "Checking Android 37 SDK packages..."
+          echo "Checking available Android SDK packages..."
           "$SDKMANAGER" --list --channel=3
 
+          echo "Installing Android 37 SDK..."
           "$SDKMANAGER" --install --channel=3 \
             "platform-tools" \
-            "platforms;android-37" \
+            "platforms;android-37.0" \
             "build-tools;37.0.0" \
             "ndk;28.2.13676358" \
             "cmake;3.22.1"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
+
+      - name: Check project files
+        working-directory: BlackBox-2.1.0
+        run: |
+          echo "Checking Gradle wrapper..."
+          ls -l gradlew
+          echo "Checking Android modules..."
+          ls
 
       - name: Build APKs
         working-directory: BlackBox-2.1.0
