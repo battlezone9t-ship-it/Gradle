@@ -17,7 +17,8 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Extract project
-        run: unzip -q BlackBox-2.1.0-API37-GitHub-CloudBuild.zip
+        run: |
+          unzip -q BlackBox-2.1.0-API37-GitHub-CloudBuild.zip
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -27,21 +28,26 @@ jobs:
 
       - name: Locate Android SDK Manager
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -f "$SDKMANAGER" ]; then
+            echo "ERROR: Android SDK Manager not found"
+            exit 1
+          fi
+          "$SDKMANAGER" --version
 
       - name: Install Android SDK
         run: |
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
-          if [ -z "$SDKMANAGER" ]; then
-            echo "ERROR: sdkmanager not found"
-            exit 1
-          fi
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+
           yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" --install \
+
+          echo "Checking Android 37 SDK packages..."
+          "$SDKMANAGER" --list --channel=3
+
+          "$SDKMANAGER" --install --channel=3 \
             "platform-tools" \
             "platforms;android-37" \
-            "build-tools;36.0.0" \
+            "build-tools;37.0.0" \
             "ndk;28.2.13676358" \
             "cmake;3.22.1"
 
@@ -52,7 +58,10 @@ jobs:
         working-directory: BlackBox-2.1.0
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleBlackBox64Debug :app:assembleBlackBox32Debug --no-daemon --stacktrace
+
+          ./gradlew :app:assembleBlackBox64Debug :app:assembleBlackBox32Debug \
+            --no-daemon \
+            --stacktrace
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
