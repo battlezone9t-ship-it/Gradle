@@ -33,3 +33,6 @@ The helper creates a VM; it does not download the ISO or guarantee hardware comp
 
 ## GitHub Actions
 The workflow installs JDK 17 and Android SDK Platform 37, then builds the debug APK and uploads it as an artifact.
+
+
+Cloud build workflow updated to install Android SDK directly via sdkmanager.
